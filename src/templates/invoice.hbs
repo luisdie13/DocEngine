@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factura</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            background: white;
+            padding: 40px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #2c3e50;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .company-info h1 {
+            color: #2c3e50;
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .company-info p {
+            color: #7f8c8d;
+            font-size: 12px;
+            margin: 2px 0;
+        }
+        
+        .invoice-details {
+            text-align: right;
+        }
+        
+        .invoice-details h2 {
+            color: #2c3e50;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        
+        .invoice-details p {
+            color: #7f8c8d;
+            margin: 3px 0;
+            font-size: 12px;
+        }
+        
+        .invoice-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #ecf0f1;
+            border-radius: 5px;
+        }
+        
+        .meta-section h3 {
+            color: #2c3e50;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .meta-section p {
+            color: #34495e;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0;
+        }
+        
+        thead {
+            background: #2c3e50;
+            color: white;
+        }
+        
+        th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .item-description {
+            color: #7f8c8d;
+            font-size: 12px;
+        }
+        
+        .amount {
+            text-align: right;
+            font-weight: 600;
+        }
+        
+        .totals {
+            margin: 30px 0;
+            text-align: right;
+            width: 100%;
+        }
+        
+        .total-row {
+            display: flex;
+            justify-content: flex-end;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        
+        .total-label {
+            width: 200px;
+            text-align: right;
+            padding-right: 20px;
+            color: #7f8c8d;
+        }
+        
+        .total-amount {
+            width: 100px;
+            text-align: right;
+        }
+        
+        .total-row.final {
+            border-top: 2px solid #2c3e50;
+            border-bottom: 2px solid #2c3e50;
+            padding: 10px 0;
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #ecf0f1;
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 11px;
+        }
+        
+        .qr-section {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #ecf0f1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="company-info">
+                <h1>FACTURA</h1>
+                <p>DocEngine-X Services</p>
+                <p>www.docengine-x.com</p>
+            </div>
+            <div class="invoice-details">
+                <h2>#{{invoiceNumber}}</h2>
+                <p><strong>Fecha:</strong> {{formatDate createdAt}}</p>
+                <p><strong>Vence:</strong> {{formatDate dueDate}}</p>
+            </div>
+        </div>
+
+        <!-- Customer & Company Info -->
+        <div class="invoice-meta">
+            <div class="meta-section">
+                <h3>Facturado a:</h3>
+                <p>
+                    <strong>{{customerName}}</strong><br>
+                    {{customerEmail}}<br>
+                    {{customerPhone}}<br>
+                    {{customerAddress}}
+                </p>
+            </div>
+            <div class="meta-section">
+                <h3>Información de la Empresa:</h3>
+                <p>
+                    <strong>DocEngine-X</strong><br>
+                    NIT: 1234567890<br>
+                    Email: info@docengine-x.com<br>
+                    Teléfono: +1 (555) 123-4567
+                </p>
+            </div>
+        </div>
+
+        <!-- Items Table -->
+        <table>
+            <thead>
+                <tr>
+                    <th>Descripción</th>
+                    <th style="width: 100px;">Cantidad</th>
+                    <th style="width: 120px;">Precio Unitario</th>
+                    <th style="width: 120px;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#each items}}
+                <tr>
+                    <td>
+                        <strong>{{this.description}}</strong>
+                        {{#if this.details}}<br><span class="item-description">{{this.details}}</span>{{/if}}
+                    </td>
+                    <td>{{this.quantity}}</td>
+                    <td class="amount">{{formatCurrency this.unitPrice}}</td>
+                    <td class="amount">{{formatCurrency this.total}}</td>
+                </tr>
+                {{/each}}
+            </tbody>
+        </table>
+
+        <!-- Totals -->
+        <div class="totals">
+            <div class="total-row">
+                <div class="total-label">Subtotal:</div>
+                <div class="total-amount">{{formatCurrency subtotal}}</div>
+            </div>
+            {{#if tax}}
+            <div class="total-row">
+                <div class="total-label">Impuesto ({{taxRate}}%):</div>
+                <div class="total-amount">{{formatCurrency tax}}</div>
+            </div>
+            {{/if}}
+            {{#if discount}}
+            <div class="total-row">
+                <div class="total-label">Descuento:</div>
+                <div class="total-amount">-{{formatCurrency discount}}</div>
+            </div>
+            {{/if}}
+            <div class="total-row final">
+                <div class="total-label">TOTAL A PAGAR:</div>
+                <div class="total-amount">{{formatCurrency total}}</div>
+            </div>
+        </div>
+
+        <!-- Notes -->
+        {{#if notes}}
+        <div style="margin-top: 30px; padding: 15px; background: #ecf0f1; border-radius: 5px;">
+            <h3 style="color: #2c3e50; margin-bottom: 10px;">Notas:</h3>
+            <p>{{notes}}</p>
+        </div>
+        {{/if}}
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Gracias por su negocio. Esta factura fue generada automáticamente por DocEngine-X.</p>
+            <p>Para preguntas, contacte a: info@docengine-x.com | +1 (555) 123-4567</p>
+        </div>
+    </div>
+</body>
+</html>

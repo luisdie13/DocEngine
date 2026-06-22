@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocEngine-X - Generador de Documentos</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>DocEngine-X</h1>
+            <p>Generador de Documentos en Tiempo Real</p>
+        </header>
+
+        <main class="main-content">
+            <div class="section">
+                <h2>Generar Documento</h2>
+                <div class="form-container">
+                    <div class="form-group">
+                        <label for="templateType">Tipo de Plantilla:</label>
+                        <select id="templateType">
+                            <option value="invoice">Factura</option>
+                            <option value="report">Reporte</option>
+                            <option value="certificate">Certificado</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="jsonEditor">Datos JSON:</label>
+                        <textarea id="jsonEditor" placeholder='{"customerName": "John Doe", "amount": 1000}'></textarea>
+                        <button id="formatJsonBtn" class="btn-secondary">Formatear JSON</button>
+                    </div>
+
+                    <button id="generateBtn" class="btn-primary">Generar Documento</button>
+                    <div id="generationStatus" class="status-message"></div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Historial de Documentos</h2>
+                
+                <div class="filters">
+                    <div class="filter-group">
+                        <label for="statusFilter">Filtrar por Estado:</label>
+                        <select id="statusFilter">
+                            <option value="">Todos</option>
+                            <option value="queued">Pendiente</option>
+                            <option value="processing">Procesando</option>
+                            <option value="completed">Completado</option>
+                            <option value="failed">Fallido</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="templateFilter">Filtrar por Plantilla:</label>
+                        <select id="templateFilter">
+                            <option value="">Todos</option>
+                            <option value="invoice">Factura</option>
+                            <option value="report">Reporte</option>
+                            <option value="certificate">Certificado</option>
+                        </select>
+                    </div>
+
+                    <button id="refreshBtn" class="btn-secondary">Actualizar</button>
+                </div>
+
+                <div id="documentsTable" class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Tipo</th>
+                                <th>Estado</th>
+                                <th>Archivo</th>
+                                <th>Creado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="documentsBody">
+                            <tr>
+                                <td colspan="6" class="loading">Cargando documentos...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

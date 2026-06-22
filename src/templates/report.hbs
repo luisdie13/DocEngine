@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporte</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            background: white;
+            padding: 40px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #2c3e50;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .company-info h1 {
+            color: #2c3e50;
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .company-info p {
+            color: #7f8c8d;
+            font-size: 12px;
+            margin: 2px 0;
+        }
+        
+        .report-details {
+            text-align: right;
+        }
+        
+        .report-details h2 {
+            color: #2c3e50;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        
+        .report-details p {
+            color: #7f8c8d;
+            margin: 3px 0;
+            font-size: 12px;
+        }
+        
+        .report-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #ecf0f1;
+            border-radius: 5px;
+        }
+        
+        .meta-section h3 {
+            color: #2c3e50;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .meta-section p {
+            color: #34495e;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .summary {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+        }
+        
+        .summary h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+        
+        .summary-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .summary-item {
+            background: white;
+            padding: 15px;
+            border-radius: 3px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .summary-item label {
+            color: #7f8c8d;
+            font-size: 12px;
+            text-transform: uppercase;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .summary-item value {
+            color: #2c3e50;
+            font-size: 18px;
+            font-weight: bold;
+            display: block;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0;
+        }
+        
+        thead {
+            background: #2c3e50;
+            color: white;
+        }
+        
+        th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .content-section {
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .content-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+        
+        .content-section p {
+            color: #34495e;
+            line-height: 1.6;
+        }
+        
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #ecf0f1;
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="company-info">
+                <h1>REPORTE</h1>
+                <p>DocEngine-X Services</p>
+                <p>www.docengine-x.com</p>
+            </div>
+            <div class="report-details">
+                <h2>#{{reportNumber}}</h2>
+                <p><strong>Fecha:</strong> {{formatDate createdAt}}</p>
+                <p><strong>Período:</strong> {{formatDate startDate}} - {{formatDate endDate}}</p>
+            </div>
+        </div>
+
+        <!-- Report Metadata -->
+        <div class="report-meta">
+            <div class="meta-section">
+                <h3>Información General:</h3>
+                <p>
+                    <strong>{{title}}</strong><br>
+                    {{description}}<br>
+                    Generado por: {{generatedBy}}
+                </p>
+            </div>
+            <div class="meta-section">
+                <h3>Información de la Empresa:</h3>
+                <p>
+                    <strong>DocEngine-X</strong><br>
+                    NIT: 1234567890<br>
+                    Email: info@docengine-x.com<br>
+                    Teléfono: +1 (555) 123-4567
+                </p>
+            </div>
+        </div>
+
+        <!-- Summary Section -->
+        {{#if summary}}
+        <div class="summary">
+            <h3>Resumen Ejecutivo</h3>
+            <div class="summary-content">
+                {{#each summary}}
+                <div class="summary-item">
+                    <label>{{this.label}}</label>
+                    <value>{{#if this.formatted}}{{this.formatted}}{{else}}{{this.value}}{{/if}}</value>
+                </div>
+                {{/each}}
+            </div>
+        </div>
+        {{/if}}
+
+        <!-- Data Table -->
+        {{#if items}}
+        <table>
+            <thead>
+                <tr>
+                    {{#each headers}}
+                    <th>{{this}}</th>
+                    {{/each}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#each items}}
+                <tr>
+                    {{#each this}}
+                    <td>{{this}}</td>
+                    {{/each}}
+                </tr>
+                {{/each}}
+            </tbody>
+        </table>
+        {{/if}}
+
+        <!-- Content Sections -->
+        {{#if sections}}
+        {{#each sections}}
+        <div class="content-section">
+            <h3>{{this.title}}</h3>
+            <p>{{this.content}}</p>
+        </div>
+        {{/each}}
+        {{/if}}
+
+        <!-- Notes -->
+        {{#if notes}}
+        <div style="margin-top: 30px; padding: 15px; background: #ecf0f1; border-radius: 5px;">
+            <h3 style="color: #2c3e50; margin-bottom: 10px;">Observaciones:</h3>
+            <p>{{notes}}</p>
+        </div>
+        {{/if}}
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Este reporte fue generado automáticamente por DocEngine-X.</p>
+            <p>Para preguntas o aclaraciones, contacte a: info@docengine-x.com | +1 (555) 123-4567</p>
+        </div>
+    </div>
+</body>
+</html>

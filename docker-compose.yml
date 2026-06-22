@@ -1,0 +1,210 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database - No Configuration Required
+  postgres:
+    image: postgres:15-alpine
+    container_name: docengine-postgres
+    environment:
+      # Database credentials from .env file for security
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-docengine_x}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database.sql:/docker-entrypoint-initdb.d/database.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - docengine-network
+    restart: unless-stopped
+
+  # Redis Cache & Message Broker - No Configuration Required
+  redis:
+    image: redis:7-alpine
+    container_name: docengine-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - docengine-network
+    restart: unless-stopped
+
+  # Backend API Server - Production Mode
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: docengine-api
+    environment:
+      # Production environment settings
+      NODE_ENV: ${NODE_ENV:-production}
+      SERVER_PORT: ${SERVER_PORT:-3001}
+      # Database Configuration from .env
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-docengine_x}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      # Redis Configuration from .env
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      # Frontend Configuration from .env
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # AWS S3 from .env (optional - only if provided)
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-}
+      AWS_ENDPOINT: ${AWS_ENDPOINT:-}
+      AWS_S3_FORCE_PATH_STYLE: ${AWS_S3_FORCE_PATH_STYLE:-}
+      # S3 Public Endpoint - URL accessible from external clients (browsers)
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-}
+    ports:
+      - "${SERVER_PORT:-3001}:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - docengine-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/health', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Worker Process - Production Mode
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: docengine-worker
+    environment:
+      # Production environment settings
+      NODE_ENV: ${NODE_ENV:-production}
+      WORKER_PORT: ${WORKER_PORT:-3002}
+      # Database Configuration from .env
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-docengine_x}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      # Redis Configuration from .env
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # AWS S3 from .env (optional - only if provided)
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-}
+      AWS_ENDPOINT: ${AWS_ENDPOINT:-}
+      AWS_S3_FORCE_PATH_STYLE: ${AWS_S3_FORCE_PATH_STYLE:-}
+      # S3 Public Endpoint - URL accessible from external clients (browsers)
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-}
+      # Puppeteer Configuration for Docker
+      PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium
+    volumes:
+      - ./src/templates:/app/src/templates
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - docengine-network
+    restart: unless-stopped
+
+  # MinIO Object Storage - S3-compatible storage for local development
+  minio:
+    image: minio/minio:latest
+    container_name: docengine-minio
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-minioadmin}
+    ports:
+      - "9000:9000"  # MinIO API port
+      - "9001:9001"  # MinIO Console port
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - docengine-network
+    restart: unless-stopped
+
+  # MinIO Client - Initializes bucket automatically on startup
+  init-minio:
+    image: minio/mc:latest
+    container_name: docengine-init-minio
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      /usr/bin/mc alias set docengine http://minio:9000 minioadmin minioadmin;
+      /usr/bin/mc mb --ignore-existing docengine/docengine-x-documents;
+      exit 0;
+      "
+    networks:
+      - docengine-network
+    restart: on-failure
+
+  # Frontend Web Server - Development Mode with Hot Reload
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: docengine-frontend
+    environment:
+      # Frontend Server Configuration
+      FRONTEND_PORT: 3000
+      NODE_ENV: development
+    ports:
+      - "3000:3000"
+    volumes:
+      # Mount source code for hot reload during development
+      - ./src/frontend:/app/src/frontend
+      - ./frontend-server.js:/app/frontend-server.js
+      - ./src:/app/src
+    depends_on:
+      - api
+    networks:
+      - docengine-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  minio_data:
+    driver: local
+
+networks:
+  docengine-network:
+    driver: bridge
